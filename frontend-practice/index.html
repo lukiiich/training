@@ -1,23 +1,140 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Керамика · расписание</title>
+  <meta name="theme-color" content="#F4F4F4">
+
+  <title>MedCare — каталог врачей</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bona+Nova:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="schedule">
-    <h1>Расписание мастерской</h1>
-    <article class="workshop">
-      <h2>Чашка ручной лепки</h2>
-      <p>Свободных мест: 3</p>
-      <button type="button" aria-expanded="false"
-              aria-controls="details">Показать время</button>
-      <p id="details" hidden>Начало в 18:00</p>
-    </article>
+
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="logo" href="index.html">MedCare<span>.</span></a>
+      <span class="header-caption">Забота о вашем здоровье</span>
+      <button class="profile-button" type="button" aria-label="Профиль">
+        Мой профиль
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="intro">
+      <p class="eyebrow">ВАШЕ ЗДОРОВЬЕ — НАШ ПРИОРИТЕТ</p>
+      <h1 class="page-title">Найдите своего врача</h1>
+      <p>Выберите специалиста и запишитесь на удобное время.</p>
+    </section>
+
+    <section class="search-section" aria-label="Поиск врачей">
+      <label class="search-label" for="doctor-search">
+        Поиск по имени или специализации
+      </label>
+      <div class="search-row">
+        <input
+          class="input"
+          id="doctor-search"
+          type="search"
+          placeholder="Например, кардиолог"
+        >
+        <button class="button button--accent" id="search-button" type="button">
+          Найти
+        </button>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <div class="catalog-heading">
+        <div>
+          <p class="eyebrow">СПЕЦИАЛИСТЫ</p>
+          <h2 class="section-title">Каталог врачей</h2>
+        </div>
+
+        <label class="sort-control">
+          <span>Сортировка</span>
+          <select id="sort-select" class="input">
+            <option value="popular">Сначала популярные</option>
+            <option value="price">Сначала дешевле</option>
+            <option value="experience">По стажу</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="filter-list" id="specialty-filters">
+        <button class="filter-button is-active" data-specialty="all" type="button">
+          Все врачи
+        </button>
+        <button class="filter-button" data-specialty="Кардиолог" type="button">
+          Кардиологи
+        </button>
+        <button class="filter-button" data-specialty="Невролог" type="button">
+          Неврологи
+        </button>
+        <button class="filter-button" data-specialty="Терапевт" type="button">
+          Терапевты
+        </button>
+        <button class="filter-button" data-specialty="Дерматолог" type="button">
+          Дерматологи
+        </button>
+      </div>
+
+      <div class="catalog-meta">
+        <span id="results-count">Найденные специалисты</span>
+        <button class="compare-toggle" id="compare-toggle" type="button">
+          Сравнить выбранных
+          <span id="compare-count">0</span>
+        </button>
+      </div>
+
+      <div class="doctor-grid" id="doctor-list">
+        <!-- Карточки врачей будут добавлены через JavaScript -->
+      </div>
+
+      <p class="empty-message" id="empty-message" hidden>
+        По вашему запросу ничего не найдено.
+      </p>
+    </section>
+
+    <section class="assistant-banner">
+      <div>
+        <p class="eyebrow">УМНЫЙ ПОМОЩНИК</p>
+        <h2>Не знаете, к какому врачу обратиться?</h2>
+        <p>Опишите свою проблему — помощник подскажет подходящую специализацию.</p>
+      </div>
+      <button class="button button--accent" id="assistant-button" type="button">
+        Спросить ИИ
+      </button>
+    </section>
+
   </main>
+
+  <nav class="bottom-navigation" aria-label="Основная навигация">
+    <a class="nav-item is-active" href="index.html" aria-current="page">
+      <span aria-hidden="true">⌂</span>
+      <small>Главная</small>
+    </a>
+    <a class="nav-item" href="#assistant">
+      <span aria-hidden="true">◯</span>
+      <small>Помощник</small>
+    </a>
+    <a class="nav-item" href="#appointments">
+      <span aria-hidden="true">▣</span>
+      <small>Мои записи</small>
+    </a>
+    <a class="nav-item" href="#profile">
+      <span aria-hidden="true">♙</span>
+      <small>Профиль</small>
+    </a>
+  </nav>
+
 </body>
 </html>
-
