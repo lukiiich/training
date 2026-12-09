@@ -1,32 +1,68 @@
+
+:root {
+  /* Цвета */
+  --color-text: #292522;
+  --color-background: #faf7f2;
+  --color-surface: #ffffff;
+  --color-border: #d5c6b8;
+  --color-primary: #8f3d2e;
+  --color-primary-text: #ffffff;
+
+  /* Типографика */
+  --font-family-base: system-ui, sans-serif;
+  --font-size-body: 18px;
+  --line-height-base: 1.5;
+
+  /* Отступы */
+  --spacing-card: 16px;
+  --spacing-button-y: 10px;
+  --spacing-button-x: 16px;
+
+  /* Скругления */
+  --radius-card: 12px;
+  --radius-button: 8px;
+
+  /* Размеры */
+  --content-width: 36rem;
+}
+
 body {
   margin: 0;
-  font: 18px/1.5 system-ui, sans-serif;
-  color: #292522;
-  background: #faf7f2;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-base);
+  color: var(--color-text);
+  background: var(--color-background);
 }
+
 .schedule {
-  max-width: 36rem;
+  max-width: var(--content-width);
   margin: 2rem auto;
   padding: 0 1rem;
 }
+
 .workshop {
-  padding: 16px;
-  border: 1px solid #d5c6b8;
-  border-radius: 12px;
-  background: white;
+  padding: var(--spacing-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
-.workshop h2 { margin: 0; }
+
+.workshop h2 {
+  margin: 0;
+}
+
 .workshop button {
-  padding: 10px 16px;
+  padding: var(--spacing-button-y) var(--spacing-button-x);
   border: 0;
-  border-radius: 8px;
-  color: white;
-  background: #8f3d2e;
+  border-radius: var(--radius-button);
+  color: var(--color-primary-text);
+  background: var(--color-primary);
   font: inherit;
   cursor: pointer;
 }
+
 .workshop button:focus-visible {
-  outline: 3px solid #292522;
+  outline: 3px solid var(--color-text);
   outline-offset: 3px;
 }
-
