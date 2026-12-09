@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  font: 18px/1.5 system-ui, sans-serif;
+  color: #292522;
+  background: #faf7f2;
+}
+.schedule {
+  max-width: 36rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.workshop {
+  padding: 16px;
+  border: 1px solid #d5c6b8;
+  border-radius: 12px;
+  background: white;
+}
+.workshop h2 { margin: 0; }
+.workshop button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #8f3d2e;
+  font: inherit;
+  cursor: pointer;
+}
+.workshop button:focus-visible {
+  outline: 3px solid #292522;
+  outline-offset: 3px;
+}
+
