@@ -22,4 +22,7 @@ test("главная страница MedCare и серверный маршру
 
   const body = await response.json();
   expect(body.ok).toBe(true);
+
+  const sentryTestResponse = await page.request.get("/api/sentry-test");
+  expect(sentryTestResponse.status()).toBe(404);
 });
