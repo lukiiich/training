@@ -16,8 +16,11 @@ export default defineConfig({
       COURSE_DEMO: "true",
       LLM_MODE: "fixture",
       SENTRY_TEST_MODE: "false",
-      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "playwright-local-placeholder",
+      NEXT_PUBLIC_SUPABASE_URL:
+        process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:1",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+        "playwright-local-placeholder",
     },
   },
 });

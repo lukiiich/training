@@ -24,6 +24,21 @@ Sentry-переменные перечислены в `docs/sentry.md`; `SENTRY_
 
 Задайте секретные значения через настройки Vercel, а не в Git. После изменения переменных потребуется новая сборка/deployment.
 
+## 2.1 Точные действия в Vercel
+
+После отправки согласованной ветки в GitHub:
+
+1. В Vercel выберите **Add New → Project**, импортируйте `lukiiich/training` и задайте Root Directory `.` (корень репозитория), Framework Preset `Next.js`, Node.js `24.x`.
+2. Оставьте Install Command `npm install` (или `npm ci`) и Build Command `npm run build`; не задавайте Output Directory вручную.
+3. До первого Preview deployment заполните **Settings → Environment Variables** для Preview значениями выделенного тестового Supabase-проекта: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Не используйте service role/secret key.
+4. В Supabase test project откройте **Authentication → URL Configuration** и добавьте точный Preview origin в Redirect URLs; укажите Site URL тестового проекта и проверьте email confirmation. Не разрешайте произвольные wildcard-домены.
+5. Создайте Preview deployment из ветки, откройте **Deployments → Preview → Visit**, проверьте `/api/health`, вход, наличие доступного тестового врача и полный сценарий из `docs/acceptance.md` на отдельном тестовом пациенте.
+6. Если используется Sentry, добавьте только test-project DSN в Preview переменные `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN`. Для загрузки sourcemaps добавьте `SENTRY_AUTH_TOKEN` как Secret и `SENTRY_ORG`, `SENTRY_PROJECT` как обычные build variables. После изменения переменных запустите новый Preview deployment и проверьте, что sourcemaps не доступны публично.
+7. Перед Production выберите **Settings → Environment Variables → Production** и добавьте уже проверенные production Supabase значения и production Sentry DSN (если настроен). Настройте production Site URL/Redirect URLs в отдельном Supabase production-проекте, перепроверьте выбранный проект и сначала выполните production deploy через Vercel UI.
+8. После deploy проверьте Production `/api/health`, вход и запись отдельной тестовой учётной записи. Не используйте тестовый E2E скрипт против Production.
+
+Production migration/deploy остаётся отдельным решением владельца. Эта инструкция не разрешает применять миграции: сначала согласуйте целевой проект и SQL-план, применяйте изменения только после явного разрешения.
+
 ## 3. Supabase Auth URL
 
 В Supabase Dashboard откройте **Authentication → URL Configuration**:
@@ -49,9 +64,9 @@ Sentry-переменные перечислены в `docs/sentry.md`; `SENTRY_
 
 ## 5. Проверки перед релизом
 
-GitHub Actions использует нерабочие локальные placeholder-значения Supabase только для prerender/build; CI не подключается к Supabase. E2E использует отдельные тестовые значения из `playwright.config.ts`. Для Vercel всегда указывайте реальные значения тестового или production Supabase-проекта в настройках окружения.
+GitHub Actions использует нерабочие локальные placeholder-значения Supabase только для prerender/build и smoke E2E; CI не подключается к Supabase. Полный интеграционный Playwright-тест требует выделенного Supabase test project и отдельного тестового пациента. Для Vercel всегда указывайте реальные значения выбранного test/staging или production Supabase-проекта.
 
-Локально, с безопасными переменными тестового Supabase-проекта:
+Обычная локальная проверка:
 
 ```powershell
 npm ci
@@ -61,6 +76,15 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+Полный браузерный сценарий создания и отмены записи запускайте только с переменными выделенного test Supabase-проекта и тестовой учётной записи. Перед `npm run build` передайте `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `MEDCARE_E2E_TEST_PROJECT=true`, `MEDCARE_E2E_PATIENT_EMAIL` и `MEDCARE_E2E_PATIENT_PASSWORD` в окружение процесса. Для удалённого non-production проекта дополнительно задайте `MEDCARE_E2E_ALLOW_REMOTE_TEST_PROJECT=true`, затем выполните:
+
+```powershell
+npm run build
+npm run test:e2e:appointments
+```
+
+Тест создаёт динамический будущий слот, подтверждает его отображение и отменяет запись. Отменённая запись остаётся в test database; тест не удаляет данные. Без тестовых env-переменных integration test пропускается, smoke E2E продолжает выполняться.
 
 Затем на Preview deployment:
 

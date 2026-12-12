@@ -1,13 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClient, revalidatePath, insert } = vi.hoisted(() => ({
+const {
+  createClient,
+  revalidatePath,
+  insert,
+  instrumentAction,
+  captureFailure,
+} = vi.hoisted(() => ({
   createClient: vi.fn(),
   revalidatePath: vi.fn(),
   insert: vi.fn(),
+  instrumentAction: vi.fn(),
+  captureFailure: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
 vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("@/lib/observability/appointment-actions", () => ({
+  withMedCareActionInstrumentation: instrumentAction,
+  captureSanitizedActionFailure: captureFailure,
+}));
 
 import { createAppointment } from "@/app/appointments/actions";
 
@@ -42,6 +54,9 @@ function makeClient() {
 describe("acceptance: booking an appointment", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    instrumentAction.mockImplementation(
+      (_name: string, action: () => Promise<unknown>) => action()
+    );
     insert.mockResolvedValue({ error: null });
     createClient.mockResolvedValue(makeClient());
   });
@@ -50,6 +65,10 @@ describe("acceptance: booking an appointment", () => {
     const result = await createAppointment(17, "2099-12-31", "14:30");
 
     expect(result).toEqual({ success: "Вы успешно записаны к врачу." });
+    expect(instrumentAction).toHaveBeenCalledWith(
+      "appointments.create",
+      expect.any(Function)
+    );
     expect(insert).toHaveBeenCalledWith({
       patient_id: "patient-test-id",
       doctor_id: 17,
@@ -69,5 +88,20 @@ describe("acceptance: booking an appointment", () => {
 
     expect(result).toEqual({ error: "Это время уже занято. Выберите другое." });
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(captureFailure).not.toHaveBeenCalled();
+  });
+
+  it("reports unexpected action failures without returning internal details", async () => {
+    createClient.mockRejectedValueOnce(
+      new Error("internal database connection detail")
+    );
+
+    const result = await createAppointment(17, "2099-12-31", "14:30");
+
+    expect(result).toEqual({
+      error: "Не удалось создать запись. Попробуйте ещё раз.",
+    });
+    expect(captureFailure).toHaveBeenCalledWith("appointments.create");
+    expect(JSON.stringify(result)).not.toContain("internal database");
   });
 });
