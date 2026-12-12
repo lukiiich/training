@@ -5,6 +5,10 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Non-secret placeholders let Next.js prerender auth pages without connecting to Supabase.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key-not-a-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
