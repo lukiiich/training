@@ -2,7 +2,7 @@ services:
   - type: web
     name: medcare
     runtime: node
-    branch: codex/render-deployment
+    branch: codex/glitchtip-integration
     autoDeployTrigger: "off"
     buildCommand: npm ci && npm run build
     startCommand: npm run start

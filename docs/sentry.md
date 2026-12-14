@@ -1,52 +1,59 @@
-# Интеграция Sentry
+# GlitchTip с Sentry SDK
 
-В проект добавлен `@sentry/nextjs`. Конфигурация рассчитана на установленный Next.js 16 App Router и команды проекта с Webpack. Перед обновлением Next.js или переходом на Turbopack сверяйте настройки с официальными [инструкциями Sentry для Webpack](https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/webpack-setup/) и [общей настройкой Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/).
+MedCare отправляет ошибки в GlitchTip через совместимый SDK `@sentry/nextjs` (в lockfile установлен `11.27.0`). GlitchTip рекомендует официальный Sentry Next.js SDK. Проект остаётся на Next.js `16.4.6`, App Router и Webpack; SDK подключается через текущие Next.js instrumentation hooks.
 
-## Файлы
+## Файлы интеграции
 
-- `instrumentation-client.ts` — инициализация браузера и App Router navigation hook.
-- `sentry.server.config.ts`, `sentry.edge.config.ts` — серверные runtime-конфигурации.
-- `instrumentation.ts` — регистрация runtime-конфигов и hook `onRequestError`.
-- `app/global-error.tsx` — отображение ошибки корневого сегмента и передача её Sentry.
-- `next.config.ts` — `withSentryConfig` для Webpack; health endpoint исключён из шумной автотрассировки.
-- `app/api/sentry-test/route.ts` — намеренно ошибочный маршрут только для локального development при явном `SENTRY_TEST_MODE=true`; в production возвращает 404.
-- `lib/observability/appointment-actions.ts` — общий helper для Server Actions: оборачивает их без записи результата и сообщает только безопасную общую ошибку с названием действия. Значения аргументов, ответ, исходный текст ошибки Supabase и пользовательские данные не передаются.
+- `instrumentation-client.ts` — браузерная инициализация и App Router navigation hook. В Next.js 16 это имя файла для client instrumentation; отдельного `sentry.client.config.ts` в проекте нет и он не нужен.
+- `sentry.server.config.ts`, `sentry.edge.config.ts` — server и edge runtime инициализация.
+- `instrumentation.ts` — загружает соответствующий runtime-конфиг и передаёт серверные request errors в `Sentry.captureRequestError`.
+- `app/global-error.tsx` — передаёт ошибку корневого сегмента в SDK.
+- `next.config.ts` — `withSentryConfig` для Webpack и настройка URL GlitchTip для source-map upload.
+- `app/api/sentry-test/route.ts` — тестовый маршрут: намеренно бросает исключение только при `NODE_ENV=development` и `SENTRY_TEST_MODE=true`; в остальных случаях отвечает 404.
+- `lib/observability/appointment-actions.ts` — Server Actions передают только безопасное общее сообщение и имя действия, без аргументов, ответа, текста ошибки Supabase и пользовательских данных.
 
-Webpack auto-instrumentation не охватывает Server Actions. Поэтому действия записи и CRUD врачей обёрнуты в `withServerActionInstrumentation`; неожиданные исключения фиксируются общим сообщением без исходного исключения. Ожидаемые конфликты слота, ошибки валидации и отказ входа не отправляются как ошибки Sentry.
-
-Source-map upload включается только если одновременно заданы `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` и `SENTRY_PROJECT`; иначе upload отключён. При включённой настройке SDK загружает source maps во время Webpack build, а клиентские карты удаляет из build output по умолчанию. Серверные карты могут оставаться в `.next`, но не должны публиковаться как статические assets. Проверка этого репозитория без upload credentials дала 0 файлов `*.map` в `.next`; отправка карт в Sentry не проверялась.
+Next.js вызывает `onRequestError` для ошибок Route Handlers, а SDK `captureRequestError` фиксирует событие. Локальная проверка с фиктивным DSN и mock HTTP-приёмником подтвердила, что `/api/sentry-test` вернул 500 и отправил envelope с тестовым событием. Внешнее событие GlitchTip не отправлялось и не подтверждалось.
 
 ## Переменные окружения
 
-| Переменная | Хранение | Назначение |
+| Переменная | Где задавать | Назначение |
 |---|---|---|
-| `NEXT_PUBLIC_SENTRY_DSN` | Vercel test/Preview; DSN не является auth token | отправка клиентских событий в тестовый Sentry project |
-| `SENTRY_DSN` | серверное окружение | отправка server/edge событий |
-| `SENTRY_AUTH_TOKEN` | только секрет Vercel build environment | загрузка sourcemaps; при отсутствии загрузка отключена |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | Vercel build environment | идентификаторы проекта для sourcemap upload |
-| `SENTRY_TEST_MODE` | только локальная тестовая среда | явно включает тестовый route, по умолчанию выключен |
+| `NEXT_PUBLIC_SENTRY_DSN` | Render/Vercel Environment для целевого окружения | DSN GlitchTip для браузерного SDK; DSN не является auth token |
+| `SENTRY_DSN` | Render/Vercel Environment для целевого окружения | DSN GlitchTip для server/edge SDK |
+| `SENTRY_URL` | Render/Vercel build environment, только если включена загрузка sourcemaps | Base URL GlitchTip; направляет build plugin на правильный сервер вместо `sentry.io` |
+| `SENTRY_AUTH_TOKEN` | Secret в Render/Vercel build environment, только для sourcemaps | GlitchTip auth token для upload; не добавлять в `NEXT_PUBLIC_` |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | Render/Vercel build environment, только для sourcemaps | Идентификаторы организации и проекта GlitchTip |
+| `SENTRY_TEST_MODE` | Только локальный development процесс | Явно включает тестовый endpoint; в production он всегда закрыт |
 
-Не задавайте DSN тестового проекта в Production. Auth token не публикуйте и не добавляйте в `NEXT_PUBLIC_`-переменные. Не добавляйте реальные данные пациента в тестовые запросы.
+Для приёма ошибок достаточно двух DSN. Загрузка source maps включается только при одновременном наличии `SENTRY_URL`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` и `SENTRY_PROJECT`; если хотя бы одного значения нет, upload отключён. В `next.config.ts` `SENTRY_URL` передаётся SDK как `sentryUrl`. Если sourcemaps не нужны, не создавайте и не задавайте build auth token.
 
-SDK настроен без Session Replay, без sampling трассировок и с выключенной передачей user info и HTTP body. Это снижает риск отправки чувствительных данных. Не добавляйте пользовательские данные, медицинские сведения, query-параметры или содержимое форм в breadcrumbs/tags.
+В конфигурации выключены performance traces, не подключены Session Replay и сбор user info; тела HTTP-запросов не передаются. Не добавляйте заголовки авторизации, query-параметры, пароли, медицинские сведения или другие персональные данные в события, breadcrumbs и tags. На Render храните значения только в Environment, не в Git.
 
-## Безопасная проверка
+## Как проверить тестовое событие
 
-1. Создайте отдельный Sentry test project либо используйте локальный DSN этого проекта; не берите production DSN.
-2. Установите `SENTRY_DSN` и `NEXT_PUBLIC_SENTRY_DSN` в локальном `.env.local`, не показывая значения и не коммитя файл.
-3. Запустите `npm run dev`, установите `SENTRY_TEST_MODE=true` только для этого локального процесса.
-4. Откройте `/api/sentry-test`; ожидается HTTP 500 и событие тестового маршрута в тестовом Sentry project.
-5. Проверьте запись события непосредственно в Sentry. Считайте событие подтверждённым только после наблюдения в test project.
-6. Остановите dev-сервер и удалите временную тестовую настройку.
+Проверяйте только локально и только с DSN отдельного GlitchTip test project. Не используйте production DSN. Не помещайте DSN в код, историю команд, issue или чат; задайте его в окружении локального процесса через свой менеджер секретов. Например, в PowerShell переменные процесса должны содержать значения `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN`, а также:
 
-Маршрут `/api/sentry-test` проверяет только доставку искусственного dev-only исключения; он не доказывает, что продуктовый сценарий мониторится.
+```powershell
+$env:SENTRY_TEST_MODE = "true"
+npm run dev
+```
 
-### Проверка события из сценария записи
+Затем отправьте **GET** на `http://localhost:3000/api/sentry-test` без query string и тела. Ожидается HTTP 500. В GlitchTip откройте проект test и проверьте наличие issue с исключением `Sentry test event from local development`. Считайте реальную доставку подтверждённой только после того, как событие видно в GlitchTip. Без DSN проверяется лишь локальный маршрут/сборка, а не внешний приём событий.
 
-1. Используйте только отдельный Sentry test project и отдельный не-production Supabase test project с тестовой учётной записью. DSN укажите в `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN` только в локальном процессе или Preview.
-2. Откройте страницу записи тестовым пациентом и убедитесь, что вход уже выполнен.
-3. В изолированном тестовом окружении вызовите неожиданный отказ PostgREST именно при создании/отмене (например, временно остановите локальный Supabase PostgREST после входа, не меняя базу и не удаляя данные), затем отправьте действие записи.
-4. Продукт должен показать безопасное общее сообщение, а Server Action отправить в Sentry test project событие `Unexpected MedCare server action failure` с тегом действия. Если Auth также недоступен и действие не доходит до PostgREST, это не является проверкой capture-пути.
-5. Подтвердите событие непосредственно в test project. После проверки восстановите локальный сервис и убедитесь, что новые записи создаются. Не делайте вывод о событии по локальным логам или по успешному HTTP-ответу.
+`SENTRY_TEST_MODE` действует только в локальном development; на production сборке endpoint возвращает 404 даже при случайно заданном флаге. Не включайте его для production. Сам маршрут создаёт только одно тестовое исключение и не содержит данных пользователя.
 
-Не проводите эту проверку на Preview/Production, подключённом к production Supabase, и не отключайте доступность production-зависимостей. Без отдельного test DSN событие не отправляется. Во время подготовки проекта внешнее событие не генерировалось и не проверялось в Sentry.
+## Проверка ошибки из продуктового сценария
+
+1. Используйте отдельные GlitchTip и Supabase test projects и тестового пациента. DSN задайте только локальному процессу или Render тестовому окружению.
+2. В изолированной локальной среде вызовите неожиданный отказ PostgREST после входа и отправьте действие создания/отмены записи. Не меняйте production зависимости, схему или данные.
+3. Продукт должен показать безопасное общее сообщение; Server Action отправляет событие `Unexpected MedCare server action failure` с тегом действия. Конфликты слота, ошибки валидации и отказ входа не отправляются как неожиданные ошибки.
+4. Подтвердите событие непосредственно в GlitchTip. Если Auth недоступен и действие не доходит до PostgREST, это не проверяет capture-путь Server Action.
+
+Не проводите эту проверку с production Supabase и не останавливайте production сервисы. Внешнее GlitchTip событие из продуктового сценария отдельно не генерировалось и не подтверждалось.
+
+## Источники
+
+- [GlitchTip: Next.js SDK](https://glitchtip.com/sdkdocs/javascript-nextjs/)
+- [GlitchTip: JavaScript SDK](https://glitchtip.com/sdkdocs/javascript/)
+- [GlitchTip: Sentry API compatibility](https://glitchtip.com/documentation/integrations/)
+- [Next.js: instrumentation file convention](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation)

@@ -20,7 +20,7 @@
 
 В `.env.example` также указаны `ANTHROPIC_API_KEY` и `ANTHROPIC_MODEL`, но в текущем коде проекта обращений к ним не найдено. Не добавляйте их в Vercel, пока соответствующий LLM-сценарий не подключён к этому приложению.
 
-Sentry-переменные перечислены в `docs/sentry.md`; `SENTRY_AUTH_TOKEN` — только в серверной/build-конфигурации Vercel и не имеет префикса `NEXT_PUBLIC_`.
+Переменные GlitchTip через `@sentry/nextjs` перечислены в `docs/sentry.md`. `SENTRY_AUTH_TOKEN` — секрет только для загрузки sourcemaps в GlitchTip; `SENTRY_URL` задаёт адрес GlitchTip для upload и не имеет префикса `NEXT_PUBLIC_`.
 
 Задайте секретные значения через настройки Vercel, а не в Git. После изменения переменных потребуется новая сборка/deployment.
 
@@ -33,8 +33,8 @@ Sentry-переменные перечислены в `docs/sentry.md`; `SENTRY_
 3. До первого Preview deployment заполните **Settings → Environment Variables** для Preview значениями выделенного тестового Supabase-проекта: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Не используйте service role/secret key.
 4. В Supabase test project откройте **Authentication → URL Configuration** и добавьте точный Preview origin в Redirect URLs; укажите Site URL тестового проекта и проверьте email confirmation. Не разрешайте произвольные wildcard-домены.
 5. Создайте Preview deployment из ветки, откройте **Deployments → Preview → Visit**, проверьте `/api/health`, вход, наличие доступного тестового врача и полный сценарий из `docs/acceptance.md` на отдельном тестовом пациенте.
-6. Если используется Sentry, добавьте только test-project DSN в Preview переменные `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN`. Для загрузки sourcemaps добавьте `SENTRY_AUTH_TOKEN` как Secret и `SENTRY_ORG`, `SENTRY_PROJECT` как обычные build variables. После изменения переменных запустите новый Preview deployment и проверьте, что sourcemaps не доступны публично.
-7. Перед Production выберите **Settings → Environment Variables → Production** и добавьте уже проверенные production Supabase значения и production Sentry DSN (если настроен). Настройте production Site URL/Redirect URLs в отдельном Supabase production-проекте, перепроверьте выбранный проект и сначала выполните production deploy через Vercel UI.
+6. Если используется GlitchTip, добавьте только test-project DSN в Preview переменные `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN`. Для загрузки sourcemaps дополнительно задайте `SENTRY_URL` (адрес GlitchTip), `SENTRY_AUTH_TOKEN` как Secret, `SENTRY_ORG` и `SENTRY_PROJECT` как build variables. После изменения переменных запустите новый Preview deployment и проверьте, что sourcemaps не доступны публично.
+7. Перед Production выберите **Settings → Environment Variables → Production** и добавьте уже проверенные production Supabase значения и production GlitchTip DSN (если настроен). Настройте production Site URL/Redirect URLs в отдельном Supabase production-проекте, перепроверьте выбранный проект и сначала выполните production deploy через Vercel UI.
 8. После deploy проверьте Production `/api/health`, вход и запись отдельной тестовой учётной записи. Не используйте тестовый E2E скрипт против Production.
 
 Production migration/deploy остаётся отдельным решением владельца. Эта инструкция не разрешает применять миграции: сначала согласуйте целевой проект и SQL-план, применяйте изменения только после явного разрешения.
@@ -93,7 +93,7 @@ npm run test:e2e:appointments
 - выбрать врача, создать запись на доступный будущий слот и убедиться, что запись видна в «Мои записи»;
 - проверить отказ на некорректное время и конфликт занятого слота;
 - проверить logout и повторный вход;
-- проверить события Sentry только по инструкции `docs/sentry.md` и только в тестовом Sentry-проекте.
+- проверить события GlitchTip только по инструкции `docs/sentry.md` и только в тестовом GlitchTip-проекте.
 
 Не используйте реальные медицинские данные. CI уже выполняет typecheck, unit-тесты, build и Playwright smoke-тест; интеграционный сценарий с Supabase требует отдельного staging-прогона.
 
@@ -103,7 +103,7 @@ npm run test:e2e:appointments
 
 В корне репозитория подготовлен `render.yaml` для Web Service `medcare`:
 
-- ветка: `codex/render-deployment`;
+- ветка: `codex/glitchtip-integration`;
 - Build Command: `npm ci && npm run build`;
 - Start Command: `npm run start`;
 - health check: `/api/health`;
@@ -114,13 +114,13 @@ npm run test:e2e:appointments
 
 ### Подключение после push согласованной ветки
 
-1. В Render выберите **New → Blueprint**, подключите GitHub-репозиторий `lukiiich/training` и укажите файл `render.yaml` в ветке `codex/render-deployment`. Для подключения GitHub Render потребует вход и разрешение доступа к репозиторию — выполните это действие в своём аккаунте.
+1. В Render выберите **New → Blueprint**, подключите GitHub-репозиторий `lukiiich/training` и укажите файл `render.yaml` в ветке `codex/glitchtip-integration`. Для подключения GitHub Render потребует вход и разрешение доступа к репозиторию — выполните это действие в своём аккаунте.
 2. При настройке Blueprint укажите значения только отдельного **test/staging Supabase** проекта для `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Не используйте service role/secret key. Если выбранные переменные ещё не готовы, остановитесь до подтверждения создания ресурса.
-3. Проверьте конфигурацию сервиса: runtime `Node`, ветка `codex/render-deployment`, команды выше, Node 24, health check `/api/health`, авто-деплой выключен. Выберите подходящий план/регион и проверьте стоимость до подтверждения создания.
+3. Проверьте конфигурацию сервиса: runtime `Node`, ветка `codex/glitchtip-integration`, команды выше, Node 24, health check `/api/health`, авто-деплой выключен. Выберите подходящий план/регион и проверьте стоимость до подтверждения создания.
 4. Создание Blueprint/Web Service запускает первый deploy. Дождитесь статуса Live и откройте выданный Render URL. Проверьте `/api/health`, затем вход тестового пациента и полный сценарий из `docs/acceptance.md` на отдельной тестовой учётной записи и базе.
 5. В Supabase test project откройте **Authentication → URL Configuration**. Установите Site URL на точный Render URL и добавьте необходимые точные Redirect URLs для email confirmation/reset. Не добавляйте широкие wildcard домены. Проверьте подтверждение почты и возврат на разрешённый адрес.
-6. Для Sentry задайте только тестовые `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN` через Render **Environment**. `SENTRY_AUTH_TOKEN` (Secret), `SENTRY_ORG` и `SENTRY_PROJECT` нужны только если требуется загрузка source maps при сборке. После изменения build/runtime переменных выполните ручной deploy из Render Dashboard, затем проверьте функциональность и мониторинг.
-7. Перед использованием Production создайте/проверьте отдельную конфигурацию с production Supabase и production Sentry проектами, URL/Redirect URLs и резервным планом. Явно проверьте выбранные значения и целевые ресурсы. Не переносите в production test credentials и не запускайте production миграции без отдельного согласования.
+6. Для GlitchTip задайте только тестовые `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN` через Render **Environment**. Если нужна загрузка source maps при сборке, дополнительно задайте `SENTRY_URL` (URL сервера GlitchTip), `SENTRY_AUTH_TOKEN` (Secret), `SENTRY_ORG` и `SENTRY_PROJECT`. После изменения build/runtime переменных выполните ручной deploy из Render Dashboard, затем проверьте функциональность и мониторинг.
+7. Перед использованием Production создайте/проверьте отдельную конфигурацию с production Supabase и production GlitchTip проектами, URL/Redirect URLs и резервным планом. Явно проверьте выбранные значения и целевые ресурсы. Не переносите в production test credentials и не запускайте production миграции без отдельного согласования.
 
 Render Blueprint и Dashboard могут запустить первый deploy при создании сервиса. В этой подготовке GitHub не подключался, Render Service не создавался, приложение не публиковалось, удалённая база не менялась и миграции не применялись. Пока ветка не отправлена в GitHub, Render не сможет её выбрать. Инструкции Vercel выше остаются действительными для Vercel и не заменяются этой секцией.
 
