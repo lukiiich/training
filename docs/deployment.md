@@ -96,3 +96,32 @@ npm run test:e2e:appointments
 - проверить события Sentry только по инструкции `docs/sentry.md` и только в тестовом Sentry-проекте.
 
 Не используйте реальные медицинские данные. CI уже выполняет typecheck, unit-тесты, build и Playwright smoke-тест; интеграционный сценарий с Supabase требует отдельного staging-прогона.
+
+## 6. Подготовка Render Web Service
+
+Приложение использует динамический App Router, Supabase SSR, корневой `proxy.ts`, Server Actions и Route Handlers. Поэтому на Render нужен **Node Web Service**, не Static Site. Next.js 16 поддерживает полный набор функций через обычный Node.js server (`next start`); Render также описывает Next.js Web Service с командами установки/сборки и запуска. Текущая конфигурация проекта совместима с этим способом: `next.config.ts` не включает static export, а `package.json` содержит production build/start scripts. Дополнительный custom server и настройки `next.config.ts` не нужны.
+
+В корне репозитория подготовлен `render.yaml` для Web Service `medcare`:
+
+- ветка: `codex/render-deployment`;
+- Build Command: `npm ci && npm run build`;
+- Start Command: `npm run start`;
+- health check: `/api/health`;
+- Node.js: версия `24` из существующих `.nvmrc` и ограничения `engines` в `package.json`;
+- автоматический deploy при последующих push отключён (`autoDeployTrigger: "off"`).
+
+`render.yaml` не содержит секретов. Blueprint запросит значения двух обязательных переменных как `sync: false`. Render выполняет первый deploy при создании/синхронизации сервиса; не подтверждайте создание сервиса, пока не готовы проверить Preview/test окружение и вручную добавить его переменные. Файл описывает конфигурацию, но не создаёт сервис и не публикует приложение.
+
+### Подключение после push согласованной ветки
+
+1. В Render выберите **New → Blueprint**, подключите GitHub-репозиторий `lukiiich/training` и укажите файл `render.yaml` в ветке `codex/render-deployment`. Для подключения GitHub Render потребует вход и разрешение доступа к репозиторию — выполните это действие в своём аккаунте.
+2. При настройке Blueprint укажите значения только отдельного **test/staging Supabase** проекта для `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Не используйте service role/secret key. Если выбранные переменные ещё не готовы, остановитесь до подтверждения создания ресурса.
+3. Проверьте конфигурацию сервиса: runtime `Node`, ветка `codex/render-deployment`, команды выше, Node 24, health check `/api/health`, авто-деплой выключен. Выберите подходящий план/регион и проверьте стоимость до подтверждения создания.
+4. Создание Blueprint/Web Service запускает первый deploy. Дождитесь статуса Live и откройте выданный Render URL. Проверьте `/api/health`, затем вход тестового пациента и полный сценарий из `docs/acceptance.md` на отдельной тестовой учётной записи и базе.
+5. В Supabase test project откройте **Authentication → URL Configuration**. Установите Site URL на точный Render URL и добавьте необходимые точные Redirect URLs для email confirmation/reset. Не добавляйте широкие wildcard домены. Проверьте подтверждение почты и возврат на разрешённый адрес.
+6. Для Sentry задайте только тестовые `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN` через Render **Environment**. `SENTRY_AUTH_TOKEN` (Secret), `SENTRY_ORG` и `SENTRY_PROJECT` нужны только если требуется загрузка source maps при сборке. После изменения build/runtime переменных выполните ручной deploy из Render Dashboard, затем проверьте функциональность и мониторинг.
+7. Перед использованием Production создайте/проверьте отдельную конфигурацию с production Supabase и production Sentry проектами, URL/Redirect URLs и резервным планом. Явно проверьте выбранные значения и целевые ресурсы. Не переносите в production test credentials и не запускайте production миграции без отдельного согласования.
+
+Render Blueprint и Dashboard могут запустить первый deploy при создании сервиса. В этой подготовке GitHub не подключался, Render Service не создавался, приложение не публиковалось, удалённая база не менялась и миграции не применялись. Пока ветка не отправлена в GitHub, Render не сможет её выбрать. Инструкции Vercel выше остаются действительными для Vercel и не заменяются этой секцией.
+
+Проверяемые ссылки: [Render: Deploy a Next.js App](https://render.com/docs/deploy-nextjs-app), [Render: Setting Your Node.js Version](https://render.com/docs/node-version), [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Next.js: Deploying to Platforms](https://nextjs.org/docs/app/guides/deploying-to-platforms).
