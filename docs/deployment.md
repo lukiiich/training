@@ -122,6 +122,14 @@ npm run test:e2e:appointments
 6. Для GlitchTip задайте только тестовые `NEXT_PUBLIC_SENTRY_DSN` и `SENTRY_DSN` через Render **Environment**. Если нужна загрузка source maps при сборке, дополнительно задайте `SENTRY_URL` (URL сервера GlitchTip), `SENTRY_AUTH_TOKEN` (Secret), `SENTRY_ORG` и `SENTRY_PROJECT`. После изменения build/runtime переменных выполните ручной deploy из Render Dashboard, затем проверьте функциональность и мониторинг.
 7. Перед использованием Production создайте/проверьте отдельную конфигурацию с production Supabase и production GlitchTip проектами, URL/Redirect URLs и резервным планом. Явно проверьте выбранные значения и целевые ресурсы. Не переносите в production test credentials и не запускайте production миграции без отдельного согласования.
 
-Render Blueprint и Dashboard могут запустить первый deploy при создании сервиса. В этой подготовке GitHub не подключался, Render Service не создавался, приложение не публиковалось, удалённая база не менялась и миграции не применялись. Пока ветка не отправлена в GitHub, Render не сможет её выбрать. Инструкции Vercel выше остаются действительными для Vercel и не заменяются этой секцией.
+Render Blueprint и Dashboard могут запустить первый deploy при создании сервиса. На этапе подготовки Blueprint GitHub ещё не подключали, Render Service не создавали, приложение не публиковали, удалённую базу не меняли и миграции не применяли. Позднее production deployment и его rollback отражены ниже. Инструкции Vercel выше остаются действительными для Vercel и не заменяются этой секцией.
+
+## 7. Фактический Production rollback Render
+
+15.12.2026 Render выполнил rollback с версии приложения `bfed01a` на предыдущую успешную `5547bf5`. В Render → Deploys операция отображается с Trigger `Rollback`, восстановленный deployment успешен. Длительность операции — 21,7 секунды.
+
+После rollback публичный endpoint [`/api/health`](https://medcare-odyr.onrender.com/api/health) вернул HTTP 200 и JSON с `ok: true`. Это единственная подтверждённая после rollback проверка: авторизация и создание/отмена записи повторно не проверялись.
+
+Rollback Render переключает версию приложения и не откатывает базу Supabase: её схема, миграции и данные требуют отдельного плана. В рамках указанной операции rollback Supabase не заявляется; совместимость приложения с текущей схемой/данными после rollback отдельно не проверялась. Подробная запись находится в `DECISIONS.md`.
 
 Проверяемые ссылки: [Render: Deploy a Next.js App](https://render.com/docs/deploy-nextjs-app), [Render: Setting Your Node.js Version](https://render.com/docs/node-version), [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Next.js: Deploying to Platforms](https://nextjs.org/docs/app/guides/deploying-to-platforms).
