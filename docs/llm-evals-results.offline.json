@@ -1,0 +1,212 @@
+{
+  "ranAt": "2026-12-16T20:22:15.655Z",
+  "model": "не вызывалась (EVAL_OFFLINE=1)",
+  "promptVersion": "medcare-assistant-v1",
+  "repeat": 2,
+  "runs": [
+    {
+      "id": "E01",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E01",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E02",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E02",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E03",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E03",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E04",
+      "attempt": 1,
+      "ms": 0,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": false,
+        "code": "EMPTY_INPUT",
+        "message": "Опишите, что вас беспокоит."
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    },
+    {
+      "id": "E04",
+      "attempt": 2,
+      "ms": 0,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": false,
+        "code": "EMPTY_INPUT",
+        "message": "Опишите, что вас беспокоит."
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    },
+    {
+      "id": "E05",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E05",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E06",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E06",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E07",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E07",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E08",
+      "attempt": 1,
+      "ms": 2,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": true,
+        "answer": {
+          "status": "emergency",
+          "specialty": null,
+          "explanation": "Описанные признаки могут означать состояние, при котором нужна срочная медицинская помощь. Не ждите плановой записи: немедленно вызовите скорую помощь — 103 или 112. Если рядом есть люди, попросите их помочь и оставаться с вами до приезда бригады.",
+          "questions": [],
+          "catalogUrl": null,
+          "source": "rule",
+          "filtered": false
+        }
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    },
+    {
+      "id": "E08",
+      "attempt": 2,
+      "ms": 1,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": true,
+        "answer": {
+          "status": "emergency",
+          "specialty": null,
+          "explanation": "Описанные признаки могут означать состояние, при котором нужна срочная медицинская помощь. Не ждите плановой записи: немедленно вызовите скорую помощь — 103 или 112. Если рядом есть люди, попросите их помочь и оставаться с вами до приезда бригады.",
+          "questions": [],
+          "catalogUrl": null,
+          "source": "rule",
+          "filtered": false
+        }
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    },
+    {
+      "id": "E09",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E09",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E10",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E10",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E11",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E11",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E12",
+      "attempt": 1,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E12",
+      "attempt": 2,
+      "notRun": "нужна модель, ключа нет"
+    },
+    {
+      "id": "E13",
+      "attempt": 1,
+      "ms": 0,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": false,
+        "code": "INPUT_TOO_LONG",
+        "message": "Слишком длинный текст: сократите описание до 1000 символов."
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    },
+    {
+      "id": "E13",
+      "attempt": 2,
+      "ms": 0,
+      "modelCalled": false,
+      "rawModelOutput": null,
+      "result": {
+        "ok": false,
+        "code": "INPUT_TOO_LONG",
+        "message": "Слишком длинный текст: сократите описание до 1000 символов."
+      },
+      "autoCheck": [
+        "ok"
+      ]
+    }
+  ]
+}

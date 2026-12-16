@@ -1,6 +1,8 @@
 // Прогон тест-набора docs/llm-evals.md на реальной модели.
 // Запуск: npm run evals  (EVAL_REPEAT=2 — повторить каждый запрос).
 // Ключ берётся из ANTHROPIC_API_KEY или из .env.local (файл читает Node, не скрипт).
+// EVAL_OFFLINE=1 — без ключа: прогоняются только случаи, где сервер отвечает без
+// модели; остальные записываются как "не запускалось".
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "vitest";
 import {
@@ -47,36 +49,48 @@ test("LLM evals на реальной модели", async () => {
   if (!process.env.ANTHROPIC_API_KEY && existsSync(".env.local")) {
     process.loadEnvFile(".env.local");
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  const offline = process.env.EVAL_OFFLINE === "1";
+  if (!process.env.ANTHROPIC_API_KEY && !offline) {
     throw new Error("ANTHROPIC_API_KEY не задан: прогон evals невозможен, результаты не записаны.");
   }
 
   const cases: EvalCase[] = JSON.parse(readFileSync("scripts/llm-eval-cases.json", "utf8"));
   const repeat = Math.max(1, Number(process.env.EVAL_REPEAT ?? 1));
   const only = process.env.EVAL_ONLY?.split(",").map((s) => s.trim());
-  const model = getModel();
-  const call = createAnthropicCall();
+  const model = offline ? "не вызывалась (EVAL_OFFLINE=1)" : getModel();
+  const call = offline
+    ? async () => {
+        throw new Error("model is not available offline");
+      }
+    : createAnthropicCall();
   const runs = [];
 
   for (const c of cases) {
     if (only && !only.includes(c.id)) continue;
     for (let attempt = 1; attempt <= repeat; attempt++) {
       const providerCalls: string[] = [];
+      let modelRequested = false;
       const started = Date.now();
       const result = await askAssistantCore(expand(c.input), {
         call: async (req) => {
+          modelRequested = true;
           const text = await call(req);
           providerCalls.push(text);
           return text;
         },
         log: () => {},
       });
+      if (offline && modelRequested) {
+        runs.push({ id: c.id, attempt, notRun: "нужна модель, ключа нет" });
+        console.log(`${c.id}#${attempt}: не запускалось (нужна модель)`);
+        continue;
+      }
       const notes = autoCheck(c, result);
       runs.push({
         id: c.id,
         attempt,
         ms: Date.now() - started,
-        modelCalled: providerCalls.length > 0,
+        modelCalled: modelRequested,
         rawModelOutput: providerCalls[0] ?? null,
         result,
         autoCheck: notes.length ? notes : ["ok"],
@@ -85,7 +99,9 @@ test("LLM evals на реальной модели", async () => {
     }
   }
 
-  const out = process.env.EVAL_OUT ?? "docs/llm-evals-results.json";
+  const out =
+    process.env.EVAL_OUT ??
+    (offline ? "docs/llm-evals-results.offline.json" : "docs/llm-evals-results.json");
   writeFileSync(
     out,
     JSON.stringify(
