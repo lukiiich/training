@@ -12,9 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "evals": "vitest run --config vitest.evals.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
     "@radix-ui/react-slot": "1.2.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.80.0",
