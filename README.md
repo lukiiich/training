@@ -43,11 +43,16 @@ CI запускает эти же проверки на push/PR. E2E подни�
 | Переменная | Где используется | Обязательна |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | клиент и сервер, Supabase | да |
-| `ANTHROPIC_API_KEY` | только сервер, вызов модели | да, для ассистента; без неё ассистент отвечает «временно недоступен» |
+| `LLM_PROVIDER` | только сервер | нет: `ollama` по умолчанию, `anthropic` — Claude API |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD` | только сервер | нет: `http://127.0.0.1:11434`, `qwen2.5:3b`, потоки CPU |
+| `ANTHROPIC_API_KEY` | только сервер | только при `LLM_PROVIDER=anthropic` |
 | `ANTHROPIC_MODEL` | только сервер | нет, по умолчанию `claude-opus-5-5` |
+| `LLM_TIMEOUT_MS` | только сервер | нет: 120000 для Ollama, 25000 для Anthropic |
 | `LLM_MODE=fixture` | e2e, ответы без сети | нет, только для тестов |
 
 Ключ модели нельзя называть с префиксом `NEXT_PUBLIC_`: такие переменные попадают в браузер.
+
+Локальная модель (по умолчанию): установить [Ollama](https://ollama.com), затем `ollama pull qwen2.5:3b`. Ollama должна быть запущена на той же машине, что и `npm run dev`. Если она недоступна, ассистент показывает «временно недоступен», остальной MedCare работает.
 
 Запуск и проверка:
 
@@ -55,7 +60,7 @@ CI запускает эти же проверки на push/PR. E2E подни�
 npm ci
 npm run dev            # http://localhost:3000/assistant
 npm test               # unit, включая серверную логику ассистента
-npm run evals          # тест-набор на реальной модели, нужен ANTHROPIC_API_KEY
+npm run evals          # тест-набор на реальной модели (Ollama или Anthropic)
 ```
 
 Состояния экрана без входа и без вызова модели: `/assistant?llm=loading`, `?llm=error`, `?llm=timeout`, `?llm=success`, `?llm=insufficient`, `?llm=emergency`.
