@@ -2,8 +2,17 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AppointmentsManager from "./appointments-manager";
+import { matchesSpecialty } from "@/lib/llm/specialties";
 
-export default async function AppointmentsPage() {
+export default async function AppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const specialtyParam = (await searchParams).specialty;
+  const specialtyFilter =
+    typeof specialtyParam === "string" ? specialtyParam.trim().slice(0, 100) : "";
+
   const supabase = await createClient();
 
   const { data: authData, error: authError } =
@@ -41,6 +50,12 @@ export default async function AppointmentsPage() {
     (doctors ?? []).map((doctor) => [doctor.id, doctor.specialty])
   );
 
+  // Фильтр из AI-ассистента: ?specialty=<специализация>. Запись не меняется.
+  const matchingDoctors = specialtyFilter
+    ? (doctors ?? []).filter((doctor) => matchesSpecialty(doctor.specialty, specialtyFilter))
+    : doctors ?? [];
+  const shownDoctors = matchingDoctors.length > 0 ? matchingDoctors : doctors ?? [];
+
   const patientAppointments = (appointments ?? []).map((appointment) => ({
     ...appointment,
     doctor_name: doctorNames.get(appointment.doctor_id) ?? "Врач",
@@ -68,8 +83,21 @@ export default async function AppointmentsPage() {
         </p>
       )}
 
+      {specialtyFilter && !doctorsError && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-blue-50 p-4 text-sm">
+          <p>
+            {matchingDoctors.length > 0
+              ? `Показаны врачи по специализации «${specialtyFilter}»: ${matchingDoctors.length}.`
+              : `Врачей по специализации «${specialtyFilter}» пока нет. Показаны все врачи.`}
+          </p>
+          <a href="/appointments" className="font-medium text-blue-700 underline">
+            Показать всех врачей
+          </a>
+        </div>
+      )}
+
       <AppointmentsManager
-        doctors={doctors ?? []}
+        doctors={shownDoctors}
         appointments={patientAppointments}
         loadError={doctorsError || appointmentsError ? "Ошибка загрузки данных." : null}
       />

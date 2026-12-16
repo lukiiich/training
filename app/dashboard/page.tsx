@@ -57,12 +57,20 @@ export default async function DashboardPage() {
             </Link>
           </>
         ) : (
-          <Link href="/appointments" className="rounded-xl border bg-white p-6 hover:border-blue-400">
-            <h3 className="text-lg font-semibold">Мои записи</h3>
-            <p className="mt-2 text-sm text-gray-500">
-              Запись к врачу, просмотр и отмена приёмов.
-            </p>
-          </Link>
+          <>
+            <Link href="/appointments" className="rounded-xl border bg-white p-6 hover:border-blue-400">
+              <h3 className="text-lg font-semibold">Мои записи</h3>
+              <p className="mt-2 text-sm text-gray-500">
+                Запись к врачу, просмотр и отмена приёмов.
+              </p>
+            </Link>
+            <Link href="/assistant" className="rounded-xl border bg-white p-6 hover:border-blue-400">
+              <h3 className="text-lg font-semibold">AI-ассистент</h3>
+              <p className="mt-2 text-sm text-gray-500">
+                Подскажет, к какому специалисту записаться. Не ставит диагноз.
+              </p>
+            </Link>
+          </>
         )}
       </section>
     </main>
