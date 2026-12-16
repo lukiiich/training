@@ -7,8 +7,7 @@ import {
   validateInput,
   type AssistantResult,
 } from "@/lib/llm/assistant";
-import { createAnthropicCall } from "@/lib/llm/anthropic-client";
-import { fixtureCall } from "@/lib/llm/fixture";
+import { getProvider } from "@/lib/llm/provider";
 import { createRateLimiter } from "@/lib/llm/rate-limit";
 
 // 10 запросов за 5 минут на пользователя.
@@ -39,6 +38,6 @@ export async function askAssistant(input: string): Promise<AssistantResult> {
 
   if (!allowRequest(userId)) return failure("RATE_LIMITED");
 
-  const call = process.env.LLM_MODE === "fixture" ? fixtureCall : createAnthropicCall();
-  return askAssistantCore(input, { call, log });
+  const { call, timeoutMs } = getProvider();
+  return askAssistantCore(input, { call, timeoutMs, log });
 }

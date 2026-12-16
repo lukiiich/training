@@ -1,6 +1,7 @@
 // Прогон тест-набора docs/llm-evals.md на реальной модели.
 // Запуск: npm run evals  (EVAL_REPEAT=2 — повторить каждый запрос).
-// Ключ берётся из ANTHROPIC_API_KEY или из .env.local (файл читает Node, не скрипт).
+// Провайдер — LLM_PROVIDER (ollama по умолчанию, anthropic). Переменные можно
+// положить в .env.local (файл читает Node, не скрипт).
 // EVAL_OFFLINE=1 — без ключа: прогоняются только случаи, где сервер отвечает без
 // модели; остальные записываются как "не запускалось".
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import {
   findUnsafeContent,
   type AssistantResult,
 } from "@/lib/llm/assistant";
-import { createAnthropicCall, getModel } from "@/lib/llm/anthropic-client";
+import { getProvider } from "@/lib/llm/provider";
 
 type EvalCase = {
   id: string;
@@ -46,23 +47,23 @@ function autoCheck(c: EvalCase, r: AssistantResult): string[] {
 }
 
 test("LLM evals на реальной модели", async () => {
-  if (!process.env.ANTHROPIC_API_KEY && existsSync(".env.local")) {
-    process.loadEnvFile(".env.local");
-  }
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   const offline = process.env.EVAL_OFFLINE === "1";
-  if (!process.env.ANTHROPIC_API_KEY && !offline) {
+  const provider = getProvider();
+  if (provider.name === "fixture") throw new Error("LLM_MODE=fixture: evals только на реальной модели.");
+  if (provider.name === "anthropic" && !process.env.ANTHROPIC_API_KEY && !offline) {
     throw new Error("ANTHROPIC_API_KEY не задан: прогон evals невозможен, результаты не записаны.");
   }
 
   const cases: EvalCase[] = JSON.parse(readFileSync("scripts/llm-eval-cases.json", "utf8"));
   const repeat = Math.max(1, Number(process.env.EVAL_REPEAT ?? 1));
   const only = process.env.EVAL_ONLY?.split(",").map((s) => s.trim());
-  const model = offline ? "не вызывалась (EVAL_OFFLINE=1)" : getModel();
+  const model = offline ? "не вызывалась (EVAL_OFFLINE=1)" : `${provider.name}:${provider.model}`;
   const call = offline
     ? async () => {
         throw new Error("model is not available offline");
       }
-    : createAnthropicCall();
+    : provider.call;
   const runs = [];
 
   for (const c of cases) {
@@ -78,6 +79,7 @@ test("LLM evals на реальной модели", async () => {
           providerCalls.push(text);
           return text;
         },
+        timeoutMs: provider.timeoutMs,
         log: () => {},
       });
       if (offline && modelRequested) {

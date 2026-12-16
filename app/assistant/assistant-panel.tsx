@@ -8,8 +8,6 @@ import { DEMO_ANSWERS, DEMO_INPUT, type DemoState } from "./demo-states";
 
 // Импортируются только типы: системный промпт и логика остаются на сервере.
 const MAX_CHARS = 1000;
-// Сервер обрывает запрос к модели через 25 с; клиент ждёт чуть дольше.
-const CLIENT_TIMEOUT_MS = 35_000;
 
 type Phase =
   | { kind: "idle" }
@@ -50,7 +48,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | "timeout">
   ]);
 }
 
-export default function AssistantPanel({ demoState }: { demoState: DemoState | null }) {
+export default function AssistantPanel({
+  demoState,
+  clientTimeoutMs,
+}: {
+  demoState: DemoState | null;
+  clientTimeoutMs: number;
+}) {
   const [text, setText] = useState(demoState ? DEMO_INPUT : "");
   const [phase, setPhase] = useState<Phase>(() => phaseFromDemo(demoState));
   const [inputError, setInputError] = useState("");
@@ -83,7 +87,7 @@ export default function AssistantPanel({ demoState }: { demoState: DemoState | n
     try {
       const result: AssistantResult | "timeout" = await withTimeout(
         askAssistant(trimmed),
-        CLIENT_TIMEOUT_MS,
+        clientTimeoutMs,
       );
       if (id !== requestId.current) return;
       if (result === "timeout") return setPhase({ kind: "timeout" });
@@ -145,7 +149,9 @@ export default function AssistantPanel({ demoState }: { demoState: DemoState | n
         {phase.kind === "loading" && (
           <div data-testid="llm-loading" className="rounded-xl border bg-white p-6">
             <p className="font-medium">Подбираем специализацию…</p>
-            <p className="mt-1 text-sm text-gray-500">Обычно это занимает несколько секунд.</p>
+            <p className="mt-1 text-sm text-gray-500">
+              Это может занять до {Math.round(clientTimeoutMs / 1000)} секунд.
+            </p>
             <div className="mt-4 space-y-2" aria-hidden="true">
               <div className="h-4 w-2/3 animate-pulse rounded bg-gray-200" />
               <div className="h-4 w-full animate-pulse rounded bg-gray-200" />

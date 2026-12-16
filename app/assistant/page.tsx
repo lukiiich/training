@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AssistantPanel from "./assistant-panel";
 import { parseDemoState } from "./demo-states";
+import { getTimeoutMs } from "@/lib/llm/provider";
 
 export default async function AssistantPage({
   searchParams,
@@ -50,7 +51,8 @@ export default async function AssistantPage({
         </p>
       )}
 
-      <AssistantPanel demoState={demoState} />
+      {/* Клиент ждёт немного дольше серверного таймаута, чтобы увидеть его ответ. */}
+      <AssistantPanel demoState={demoState} clientTimeoutMs={getTimeoutMs() + 10_000} />
     </main>
   );
 }
