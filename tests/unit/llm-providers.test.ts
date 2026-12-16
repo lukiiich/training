@@ -87,7 +87,13 @@ describe("адаптер Ollama", () => {
   });
 
   test("настройки по умолчанию", () => {
-    expect(getOllamaConfig(env({}))).toEqual({ baseUrl: "http://127.0.0.1:11434", model: "qwen2.5:3b" });
+    expect(getOllamaConfig(env({}))).toEqual({
+      baseUrl: "http://127.0.0.1:11434",
+      model: "qwen2.5:3b",
+      numThread: undefined,
+    });
+    expect(getOllamaConfig(env({ OLLAMA_NUM_THREAD: "6" })).numThread).toBe(6);
+    expect(getOllamaConfig(env({ OLLAMA_NUM_THREAD: "-1" })).numThread).toBeUndefined();
   });
 });
 

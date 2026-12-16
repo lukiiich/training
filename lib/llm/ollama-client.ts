@@ -10,6 +10,10 @@ export function getOllamaConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     baseUrl: (env.OLLAMA_BASE_URL?.trim() || DEFAULT_OLLAMA_URL).replace(/\/+$/, ""),
     model: env.OLLAMA_MODEL?.trim() || DEFAULT_OLLAMA_MODEL,
+    // Число потоков CPU; без значения Ollama выбирает сама.
+    numThread: Number.isInteger(Number(env.OLLAMA_NUM_THREAD)) && Number(env.OLLAMA_NUM_THREAD) > 0
+      ? Number(env.OLLAMA_NUM_THREAD)
+      : undefined,
   };
 }
 
@@ -24,7 +28,7 @@ export function createOllamaCall(options: {
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
 } = {}): LlmCall {
-  const { baseUrl, model } = getOllamaConfig(options.env ?? process.env);
+  const { baseUrl, model, numThread } = getOllamaConfig(options.env ?? process.env);
   const fetchImpl = options.fetchImpl ?? fetch;
 
   return async ({ system, userContent, schema, signal }) => {
@@ -39,7 +43,11 @@ export function createOllamaCall(options: {
           stream: false,
           // Ответ ограничен JSON Schema (structured outputs Ollama).
           format: schema,
-          options: { temperature: 0, num_predict: 600 },
+          options: {
+            temperature: 0,
+            num_predict: 600,
+            ...(numThread ? { num_thread: numThread } : {}),
+          },
           keep_alive: "15m",
           messages: [
             { role: "system", content: system },
