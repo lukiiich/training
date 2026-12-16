@@ -53,6 +53,30 @@
 
 - Использовать подключённые MCP-инструменты только в режиме чтения, если пользователь явно не разрешил иное.
 - Не выполнять внешние изменения данных, отправку сообщений и другие действия от имени пользователя без согласования.
+
+## 7. Стек и команды
+
+- Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, Supabase (Auth + RLS), Anthropic Messages API через `@anthropic-ai/sdk`.
+- Node 24 LTS (`.nvmrc`). PowerShell: при блокировке `npm.ps1` использовать `npm.cmd`.
+- `npm run dev` — локальный сервер; `npm run typecheck`; `npm test` — unit (vitest); `npm run build`; `npx playwright install chromium` и `npm run test:e2e` — e2e (сервер поднимается с `LLM_MODE=fixture`).
+- `npm run evals` — тест-набор `docs/llm-evals.md` на реальной модели (нужен `ANTHROPIC_API_KEY`, тратит деньги); `EVAL_OFFLINE=1` — без ключа, только случаи без вызова модели; `EVAL_REPEAT=2`, `EVAL_ONLY=E01,E04`.
+- Без переменных Supabase `npm run build` падает на `/login`; для локальной проверки подставлять заглушки `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+## 8. LLM-функция: ограничения агента
+
+- Модель вызывается только на сервере: `lib/llm/*` и `app/assistant/actions.ts`. Не импортировать `lib/llm/assistant.ts` и `lib/llm/anthropic-client.ts` в клиентские компоненты (кроме `import type`).
+- Ключ только в `ANTHROPIC_API_KEY`; никогда не создавать `NEXT_PUBLIC_`-переменные для ключа и не логировать его.
+- Не логировать и не сохранять текст запросов пациентов.
+- Не ослаблять ограничения ассистента: без диагнозов, лекарств и лечения, экстренные случаи → скорая 103 / 112, специализация только из `lib/llm/specialties.ts`.
+- Изменение системного промпта = новая `PROMPT_VERSION` и повторный прогон `docs/llm-evals.md`.
+- Не записывать в `docs/llm-evals.md` результаты, которые не были получены прогоном; провалы не скрывать.
+- Не менять существующие тесты ради зелёного результата.
+
+## 9. Git
+
+- Работа в отдельных ветках `codex/...`, PR в `main`, PR не мержить самостоятельно.
+- Небольшие логически разделённые коммиты.
+
 @'
 # Журнал архитектурных решений — MedCare
 

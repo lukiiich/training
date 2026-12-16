@@ -43,7 +43,7 @@
 - постфильтр ответа: упоминание лекарств/дозировок/назначений → ответ отбрасывается и заменяется безопасным отказом;
 - экстренные признаки проверяются детерминированно до вызова модели.
 
-Файлы: `docs/specs/llm-assistant.md`, `docs/llm-evals.md`, `lib/llm/*`, `app/assistant/*`, `app/appointments/page.tsx`, `app/appointments/appointments-manager.tsx`, `app/dashboard/page.tsx`, `scripts/run-llm-evals.mjs`, `tests/unit/llm-*.test.ts`, `tests/e2e/assistant.spec.ts`, `CLAUDE.md`, `DECISIONS.md`, `README.md`, `.env.example`.
+Файлы: `docs/specs/llm-assistant.md`, `docs/llm-evals.md`, `lib/llm/*`, `app/assistant/*`, `app/appointments/page.tsx`, `app/appointments/appointments-manager.tsx`, `app/dashboard/page.tsx`, `scripts/evals/assistant.eval.ts`, `vitest.evals.config.ts`, `tests/unit/llm-*.test.ts`, `tests/e2e/assistant.spec.ts`, `CLAUDE.md`, `DECISIONS.md`, `README.md`, `.env.example`.
 
 Команды: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, `npm run evals` (нужен ключ).
 
@@ -51,4 +51,12 @@
 
 ## Фактическая проверка — после выполнения
 
-Заполняется в конце работы.
+Выполнено 16.12.2026, Node 24.24.0 (портативный), ветка от `main` (`812d88f`).
+
+- `npm run typecheck` — PASS.
+- `npm test` — PASS, 45 тестов (1 существующий + 44 новых: пустой и длинный ввод, ошибки провайдера и SDK, таймаут с отменой запроса, отсутствие ключа, refusal / max_tokens, валидация ответа, постфильтр, prompt injection, экстренные признаки, лимит частоты, фильтр каталога).
+- `npm run build` — PASS с заглушками Supabase; без них падает на `/login` (так же на `main`, страница не менялась). В клиентском бандле нет `ANTHROPIC_API_KEY`, системного промпта и SDK (поиск по `.next/static`).
+- `npm run test:e2e` — PASS, 7 тестов (6 новых состояний `?llm=` + существующий smoke), с заглушками Supabase.
+- Ручная проверка в браузере: все демо-состояния, кнопка «Повторить», ссылка в каталог, `/assistant` без параметра → `/login`.
+- `npm run evals` на реальной модели — **не выполнено**: нет `ANTHROPIC_API_KEY`. Офлайн-прогон: E04, E08, E13 — «хорошо» (дважды), остальные 10 не запускались.
+- Не проверено: реальный запрос через Server Action с входом в Supabase (нет доступа к проекту Supabase в среде разработки), фильтр `?specialty=` на реальных данных врачей.
