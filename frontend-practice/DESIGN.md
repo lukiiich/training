@@ -1,4 +1,4 @@
-
+﻿
 # DESIGN.md — MedCare
 
 ## 1. О проекте
@@ -99,3 +99,29 @@ Bona Nova используется для выразительных загол�
 Проект использует обычные HTML, CSS и JavaScript. Tailwind CSS не установлен, поэтому отдельная Tailwind-тема не применяется.
 
 При добавлении новых экранов необходимо соблюдать правила этого документа и использовать CSS-токены из `styles.css`.
+
+## 11. Additional design tokens
+
+The following tokens extend the existing visual system in `styles.css`.
+
+### Additional colors
+
+| Token | Value | Purpose |
+|---|---|---|
+| `--color-button-secondary` | `#E0E0E0` | Secondary button background |
+| `--color-accent-muted` | `#A7B84C` | Muted accent |
+| `--color-rating` | `#9B8130` | Doctor rating |
+| `--color-danger` | `#D84B4B` | Favorite and danger state |
+| `--color-border-muted` | `#D0D0D0` | Muted text and borders |
+
+### Typography scale
+
+Font sizes from `--font-size-2xs` to `--font-size-9xl` are defined in `styles.css` and must be reused instead of hardcoded values.
+
+### Additional radius
+
+| Token | Value | Purpose |
+|---|---|---|
+| `--radius-circle` | `50%` | Circular avatars and controls |
+
+All component styles must reference design tokens instead of repeating raw values.
