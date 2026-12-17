@@ -1,9 +1,13 @@
-
+﻿
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { validateAppointment } from "@/lib/appointments/validation";
+import {
+  captureSanitizedActionFailure,
+  withMedCareActionInstrumentation,
+} from "@/lib/observability/appointment-actions";
 
 type ActionResult = {
   success?: string;
@@ -32,7 +36,7 @@ async function requireUser() {
   return { supabase, userId, role: profile.role as string };
 }
 
-export async function createAppointment(
+async function createAppointmentImplementation(
   doctorId: number,
   date: string,
   time: string
@@ -79,6 +83,7 @@ export async function createAppointment(
         return { error: "Выбранное время уже прошло." };
       }
 
+      captureSanitizedActionFailure("appointments.create");
       return { error: "Не удалось создать запись. Попробуйте ещё раз." };
     }
 
@@ -88,13 +93,27 @@ export async function createAppointment(
 
     return { success: "Вы успешно записаны к врачу." };
   } catch (error) {
+    if (error instanceof Error && error.message === "Необходимо войти в аккаунт.") {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("appointments.create");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось создать запись. Попробуйте ещё раз.",
     };
   }
 }
 
-export async function cancelAppointment(
+export async function createAppointment(
+  doctorId: number,
+  date: string,
+  time: string
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("appointments.create", () =>
+    createAppointmentImplementation(doctorId, date, time)
+  );
+}
+
+async function cancelAppointmentImplementation(
   appointmentId: number
 ): Promise<ActionResult> {
   try {
@@ -117,6 +136,7 @@ export async function cancelAppointment(
       .select("id");
 
     if (error) {
+      captureSanitizedActionFailure("appointments.cancel");
       return { error: "Не удалось отменить запись." };
     }
 
@@ -131,13 +151,25 @@ export async function cancelAppointment(
 
     return { success: "Запись отменена." };
   } catch (error) {
+    if (error instanceof Error && error.message === "Необходимо войти в аккаунт.") {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("appointments.cancel");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось отменить запись.",
     };
   }
 }
 
-export async function deleteAppointment(
+export async function cancelAppointment(
+  appointmentId: number
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("appointments.cancel", () =>
+    cancelAppointmentImplementation(appointmentId)
+  );
+}
+
+async function deleteAppointmentImplementation(
   appointmentId: number
 ): Promise<ActionResult> {
   try {
@@ -160,6 +192,7 @@ export async function deleteAppointment(
       .select("id");
 
     if (error) {
+      captureSanitizedActionFailure("appointments.delete");
       return { error: "Не удалось удалить запись." };
     }
 
@@ -174,13 +207,25 @@ export async function deleteAppointment(
 
     return { success: "Запись удалена." };
   } catch (error) {
+    if (error instanceof Error && error.message === "Необходимо войти в аккаунт.") {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("appointments.delete");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось удалить запись.",
     };
   }
 }
 
-export async function updateAppointmentStatus(
+export async function deleteAppointment(
+  appointmentId: number
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("appointments.delete", () =>
+    deleteAppointmentImplementation(appointmentId)
+  );
+}
+
+async function updateAppointmentStatusImplementation(
   appointmentId: number,
   status: string
 ): Promise<ActionResult> {
@@ -213,6 +258,7 @@ export async function updateAppointmentStatus(
       .select("id");
 
     if (error) {
+      captureSanitizedActionFailure("appointments.update-status");
       return { error: "Не удалось изменить статус записи." };
     }
 
@@ -225,8 +271,21 @@ export async function updateAppointmentStatus(
 
     return { success: "Статус записи обновлён." };
   } catch (error) {
+    if (error instanceof Error && error.message === "Необходимо войти в аккаунт.") {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("appointments.update-status");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось изменить статус записи.",
     };
   }
+}
+
+export async function updateAppointmentStatus(
+  appointmentId: number,
+  status: string
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("appointments.update-status", () =>
+    updateAppointmentStatusImplementation(appointmentId, status)
+  );
 }

@@ -3,6 +3,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import {
+  captureSanitizedActionFailure,
+  withMedCareActionInstrumentation,
+} from "@/lib/observability/appointment-actions";
 
 type DoctorInput = {
   full_name: string;
@@ -95,7 +99,7 @@ function parseDoctor(formData: FormData): DoctorInput {
   };
 }
 
-export async function createDoctor(
+async function createDoctorImplementation(
   formData: FormData
 ): Promise<ActionResult> {
   try {
@@ -112,18 +116,36 @@ export async function createDoctor(
       clinic: doctor.clinic.trim(),
     });
 
-    if (error) return { error: "Не удалось добавить врача. Проверьте данные и права доступа." };
+    if (error) {
+      captureSanitizedActionFailure("admin.doctors.create");
+      return { error: "Не удалось добавить врача. Проверьте данные и права доступа." };
+    }
 
     revalidatePath("/admin/doctors");
     return { success: "Врач успешно добавлен." };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      ["Необходимо войти в аккаунт.", "Недостаточно прав для этого действия."].includes(error.message)
+    ) {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("admin.doctors.create");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось добавить врача. Попробуйте ещё раз.",
     };
   }
 }
 
-export async function updateDoctor(
+export async function createDoctor(
+  formData: FormData
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("admin.doctors.create", () =>
+    createDoctorImplementation(formData)
+  );
+}
+
+async function updateDoctorImplementation(
   id: number,
   formData: FormData
 ): Promise<ActionResult> {
@@ -150,19 +172,38 @@ export async function updateDoctor(
       .eq("id", id)
       .select("id");
 
-    if (error) return { error: "Не удалось обновить данные врача." };
+    if (error) {
+      captureSanitizedActionFailure("admin.doctors.update");
+      return { error: "Не удалось обновить данные врача." };
+    }
     if (!data?.length) return { error: "Врач не найден или изменение запрещено." };
 
     revalidatePath("/admin/doctors");
     return { success: "Данные врача обновлены." };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      ["Необходимо войти в аккаунт.", "Недостаточно прав для этого действия."].includes(error.message)
+    ) {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("admin.doctors.update");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось обновить данные врача. Попробуйте ещё раз.",
     };
   }
 }
 
-export async function deleteDoctor(id: number): Promise<ActionResult> {
+export async function updateDoctor(
+  id: number,
+  formData: FormData
+): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("admin.doctors.update", () =>
+    updateDoctorImplementation(id, formData)
+  );
+}
+
+async function deleteDoctorImplementation(id: number): Promise<ActionResult> {
   try {
     const supabase = await requireAdmin();
 
@@ -187,8 +228,21 @@ export async function deleteDoctor(id: number): Promise<ActionResult> {
     revalidatePath("/admin/doctors");
     return { success: "Врач удалён." };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      ["Необходимо войти в аккаунт.", "Недостаточно прав для этого действия."].includes(error.message)
+    ) {
+      return { error: error.message };
+    }
+    captureSanitizedActionFailure("admin.doctors.delete");
     return {
-      error: error instanceof Error ? error.message : "Произошла ошибка.",
+      error: "Не удалось удалить врача. Попробуйте ещё раз.",
     };
   }
+}
+
+export async function deleteDoctor(id: number): Promise<ActionResult> {
+  return withMedCareActionInstrumentation("admin.doctors.delete", () =>
+    deleteDoctorImplementation(id)
+  );
 }
