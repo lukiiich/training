@@ -1,8 +1,9 @@
-
+﻿
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { validateAppointment } from "@/lib/appointments/validation";
 import {
   captureSanitizedActionFailure,
   withMedCareActionInstrumentation,
@@ -33,51 +34,6 @@ async function requireUser() {
   }
 
   return { supabase, userId, role: profile.role as string };
-}
-
-function validateAppointment(
-  doctorId: number,
-  date: string,
-  time: string
-): string | null {
-  if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
-    return "Выберите врача.";
-  }
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return "Укажите корректную дату.";
-  }
-
-  if (!/^\d{2}:\d{2}$/.test(time)) {
-    return "Укажите корректное время.";
-  }
-
-  const today = new Date();
-  const localToday = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
-
-  if (date < localToday) {
-    return "Нельзя записаться на прошедшую дату.";
-  }
-
-  if (date === localToday) {
-    const [hours, minutes] = time.split(":").map(Number);
-    if (hours > 23 || minutes > 59) {
-      return "Укажите корректное время.";
-    }
-
-    if (
-      hours < today.getHours() ||
-      (hours === today.getHours() && minutes <= today.getMinutes())
-    ) {
-      return "Это время уже прошло.";
-    }
-  }
-
-  return null;
 }
 
 async function createAppointmentImplementation(
